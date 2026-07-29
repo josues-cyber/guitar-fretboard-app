@@ -3,16 +3,36 @@ import { ALL_INTERVALS, COLOR_PALETTE } from '../types'
 import type { Interval } from '../types'
 import { TriadPanel } from './TriadPanel'
 
+const FINGER_OPTIONS = [
+  { value: 0, label: '0' },
+  { value: 1, label: '1' },
+  { value: 2, label: '2' },
+  { value: 3, label: '3' },
+  { value: 4, label: '4' },
+]
+
+const FINGER_NAMES: Record<number, string> = {
+  0: 'al aire',
+  1: 'índice',
+  2: 'medio',
+  3: 'anular',
+  4: 'meñique',
+}
+
 export function ControlsPanel() {
   const {
     activeInterval,
     activeColor,
+    activeFinger,
     connectionMode,
+    labelMode,
     notes,
     connections,
     setActiveInterval,
     setActiveColor,
+    setActiveFinger,
     setConnectionMode,
+    setLabelMode,
     clearFretboard,
     clearConnections,
   } = useFretboardStore()
@@ -31,6 +51,61 @@ export function ControlsPanel() {
           </p>
         </div>
       )}
+
+      {/* Label mode toggle */}
+      <section>
+        <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-2">Mostrar en nota</h3>
+        <div className="flex rounded-lg overflow-hidden border border-zinc-700">
+          <button
+            onClick={() => setLabelMode('interval')}
+            className={`flex-1 py-1.5 text-xs font-semibold transition-colors
+              ${labelMode === 'interval'
+                ? 'bg-zinc-600 text-white'
+                : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200'
+              }
+            `}
+          >
+            Intervalo
+          </button>
+          <button
+            onClick={() => setLabelMode('finger')}
+            className={`flex-1 py-1.5 text-xs font-semibold transition-colors border-l border-zinc-700
+              ${labelMode === 'finger'
+                ? 'bg-zinc-600 text-white'
+                : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200'
+              }
+            `}
+          >
+            Dedo
+          </button>
+        </div>
+        {labelMode === 'finger' && (
+          <>
+            <div className="grid grid-cols-5 gap-1.5 mt-2">
+              {FINGER_OPTIONS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  onClick={() => setActiveFinger(value)}
+                  title={FINGER_NAMES[value]}
+                  className={`
+                    h-8 rounded text-xs font-bold transition-all border
+                    ${activeFinger === value
+                      ? 'bg-zinc-600 border-white text-white scale-105'
+                      : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700 hover:text-white'
+                    }
+                  `}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-zinc-500 mt-1">
+              Dedo {FINGER_NAMES[activeFinger]} — las notas nuevas lo muestran.
+              En el traste 0 se marca 0 (al aire).
+            </p>
+          </>
+        )}
+      </section>
 
       {/* Color picker — principal */}
       <section>

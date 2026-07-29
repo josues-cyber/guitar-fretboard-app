@@ -7,7 +7,7 @@ Archivo de contexto persistente del proyecto. Se actualiza al final de cada acci
 ## Estado del Proyecto
 
 **Fase actual:** Fase 1 + Backing Track — COMPLETADA  
-**Status:** App funcional, build de producción limpio (415 kB JS, 21 kB CSS, 0 errores TS), lista para deploy en Netlify
+**Status:** App funcional, build de producción limpio (427 kB JS, 22 kB CSS, 0 errores TS), lista para deploy en Netlify
 
 ---
 
@@ -24,6 +24,7 @@ Archivo de contexto persistente del proyecto. Se actualiza al final de cada acci
 | Color por intervalo | Colores predefinidos en `DEFAULT_INTERVAL_COLORS`, cambian el `activeColor` al seleccionar intervalo | 2026-06-20 |
 | Inlays dobles | Trastes 12 y 24 — se muestran en strings 1 y 3 (índices) | 2026-06-20 |
 | Proyecto creado manualmente | Se usó `create-vite` pero era interactivo; se crearon todos los archivos a mano | 2026-06-20 |
+| Digitación explícita, no automática | En modo "Dedo" el usuario elige el dedo activo (0-4) en el panel y la nota nace con él; no se infiere del traste porque depende de la posición de la mano | 2026-07-28 |
 
 ---
 
@@ -96,6 +97,21 @@ Archivo de contexto persistente del proyecto. Se actualiza al final de cada acci
 - [x] Fix TS error en `useAudioEngine.ts`: `'triangle' as const` en lugar de `as Tone.ToneOscillatorType`
 - [x] Build de producción verificado: 0 errores TS, 415 kB JS gzip 117 kB, 21 kB CSS
 
+### Feature: Librería de acordes con digitaciones ✅
+- [x] `src/types.ts` — `finger?: number` en `Note` (0=cuerda al aire, 1-4=dedos); `LabelMode = 'interval' | 'finger'`
+- [x] `src/data/chordVoicings.ts` — 19 digitaciones reales: E/Em/E7/Em7, A/Am/A7/Am7, D/Dm/D7/Dm7, G/G7, C/Cmaj7, F (cejilla), B7/Bm (cejilla)
+- [x] `src/store/fretboardStore.ts` — `labelMode`, `setLabelMode`, `applyChordVoicing(voicing)` con colores por intervalo
+- [x] `src/components/NoteMarker.tsx` — muestra intervalo o número de dedo según `labelMode`; cuerdas al aire (finger=0) muestran vacío en modo dedo
+- [x] `src/components/ChordsModal.tsx` — modal con selector de tónica, diagrama mini de cada acorde (puntos con número de dedo), aplicar al mástil
+- [x] `src/App.tsx` — botón "Acordes" (amber) en el header junto a "Escalas"
+- [x] `src/components/ControlsPanel.tsx` — toggle Intervalo / Dedo siempre visible
+
+### Feature: Digitación manual al colocar notas ✅
+- [x] `src/store/fretboardStore.ts` — `activeFinger` (default 1) + `setActiveFinger` + `updateNoteFinger(id, finger)`
+- [x] `src/store/fretboardStore.ts` — `addNote` asigna `finger` solo en modo dedo: traste 0 → 0 (al aire), resto → `activeFinger`. En modo intervalo la nota queda sin digitación
+- [x] `src/components/ControlsPanel.tsx` — selector de dedo 0-4 (al aire, índice, medio, anular, meñique) visible solo cuando `labelMode === 'finger'`
+- [x] `src/components/NoteMarker.tsx` — `finger === 0` ahora muestra "0" en vez de vacío
+
 ### Fase 2 — Posibles mejoras
 - [ ] Persistencia en `localStorage` (¿se quiere?)
 - [ ] Afinaciones alternativas (Drop D, Open G, etc.)
@@ -105,6 +121,7 @@ Archivo de contexto persistente del proyecto. Se actualiza al final de cada acci
 - [ ] Múltiples mástiles / vistas
 - [ ] Loop en el backing track
 - [ ] Instrumentos alternativos (piano, bajo, guitarra acústica vía samples)
+- [ ] Más digitaciones: acordes con cejilla en todas las posiciones (E-shape, A-shape transpuestos)
 
 ---
 
@@ -160,6 +177,13 @@ src/
 - Loop activo: 1 compás de silencio antes de repetir; Stop corta todo el audio pre-schedulado via MasterGain kill switch
 - `netlify.toml` + `.gitignore` creados; build de producción limpio (0 errores TS)
 
+### Sesión 4 — 2026-07-28
+- Modo "Dedo": al colocar una nota en el mástil ahora se muestra el número de dedo
+- Nuevo selector 0-4 en `ControlsPanel` (solo visible en modo dedo) con nombres (al aire / índice / medio / anular / meñique)
+- `addNote` asigna la digitación al crear la nota; traste 0 se marca automáticamente como 0
+- `updateNoteFinger` añadido al store para edición futura de digitaciones
+- Type-check limpio (`tsc --noEmit`, 0 errores)
+
 ---
 
 ## Pendientes / Preguntas Abiertas
@@ -173,4 +197,4 @@ src/
 
 ## Contexto Rápido para Nueva Sesión
 
-> **TL;DR:** App guitarrista — **Fase 1 + Features + Deploy listos**. Stack: Vite 5 + React 18/TS + Tailwind + Zustand + Tone.js. Mástil interactivo con notas/intervalos/colores, menú de 34 escalas, detección de tríadas por grupos de cuerdas, y Backing Track Builder (Salamander Grand Piano + loop con gap + stop instantáneo). `netlify.toml` y `.gitignore` creados; build limpio 415 kB JS, 0 errores TS. Para subir: git init → push a GitHub → conectar en Netlify (auto-detecta `netlify.toml`).
+> **TL;DR:** App guitarrista — **Fase 1 + Features + Deploy listos**. Stack: Vite 5 + React 18/TS + Tailwind + Zustand + Tone.js. Mástil interactivo con notas/intervalos/colores, menú de 34 escalas, detección de tríadas, Backing Track Builder (Salamander Grand Piano), y **librería de 19 acordes** con diagrama mini + toggle Intervalo/Dedo en cada nota. En modo Dedo hay un selector 0-4 y las notas colocadas a mano muestran su digitación. Build limpio 427 kB JS, 0 errores TS.

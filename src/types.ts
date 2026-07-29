@@ -13,7 +13,10 @@ export interface Note {
   fretIndex: number    // 0 = open, 1-24
   interval: Interval
   color: string
+  finger?: number      // 0 = open string, 1-4 = index/middle/ring/pinky
 }
+
+export type LabelMode = 'interval' | 'finger'
 
 export interface Connection {
   id: string

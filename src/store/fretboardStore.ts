@@ -1,8 +1,9 @@
 import { create } from 'zustand'
-import type { Note, Connection, Interval, FretboardConfig } from '../types'
-import { DEFAULT_CONFIG, SCALE_INTERVAL_COLORS } from '../types'
+import type { Note, Connection, Interval, FretboardConfig, LabelMode } from '../types'
+import { DEFAULT_CONFIG, SCALE_INTERVAL_COLORS, DEFAULT_INTERVAL_COLORS } from '../types'
 import { getMidiNote, getIntervalFromSemitones, SEMITONE_TO_INTERVAL } from '../utils/musicUtils'
 import { CHROMATIC_NOTES } from '../data/scales'
+import type { ChordVoicing } from '../data/chordVoicings'
 
 interface FretboardState {
   notes: Note[]
@@ -10,24 +11,30 @@ interface FretboardState {
   config: FretboardConfig
   activeInterval: Interval
   activeColor: string
+  activeFinger: number
   connectionMode: boolean
+  labelMode: LabelMode
 
   addNote: (stringIndex: number, fretIndex: number) => void
   removeNote: (id: string) => void
   toggleNote: (stringIndex: number, fretIndex: number) => void
   updateNoteInterval: (id: string, interval: Interval) => void
   updateNoteColor: (id: string, color: string) => void
+  updateNoteFinger: (id: string, finger: number) => void
   clearFretboard: () => void
 
   setActiveInterval: (interval: Interval) => void
   setActiveColor: (color: string) => void
+  setActiveFinger: (finger: number) => void
   setConnectionMode: (enabled: boolean) => void
+  setLabelMode: (mode: LabelMode) => void
 
   toggleConnection: (fromNoteId: string, toNoteId: string) => void
   clearConnections: () => void
 
   applyScale: (rootNote: string, semitones: number[]) => void
   applyTriadConnections: (voicings: string[][]) => void
+  applyChordVoicing: (voicing: ChordVoicing) => void
 }
 
 function makeNoteId(stringIndex: number, fretIndex: number): string {
@@ -44,10 +51,12 @@ export const useFretboardStore = create<FretboardState>((set, get) => ({
   config: DEFAULT_CONFIG,
   activeInterval: 'R',
   activeColor: '#ef4444',
+  activeFinger: 1,
   connectionMode: false,
+  labelMode: 'interval',
 
   addNote: (stringIndex, fretIndex) => {
-    const { activeInterval, activeColor, notes } = get()
+    const { activeInterval, activeColor, activeFinger, labelMode, notes } = get()
 
     // Auto-detect interval when a tonic exists on the board
     const tonic = notes.find(n => n.interval === 'R')
@@ -59,12 +68,19 @@ export const useFretboardStore = create<FretboardState>((set, get) => ({
       interval = getIntervalFromSemitones(newMidi - tonicMidi)
     }
 
+    // En modo "dedo" la nota nace con digitación: cuerda al aire = 0,
+    // el resto toma el dedo activo del panel
+    const finger = labelMode === 'finger'
+      ? (fretIndex === 0 ? 0 : activeFinger)
+      : undefined
+
     const note: Note = {
       id: makeNoteId(stringIndex, fretIndex),
       stringIndex,
       fretIndex,
       interval,
       color: activeColor,
+      finger,
     }
     set(state => ({ notes: [...state.notes, note] }))
   },
@@ -101,6 +117,12 @@ export const useFretboardStore = create<FretboardState>((set, get) => ({
     }))
   },
 
+  updateNoteFinger: (id, finger) => {
+    set(state => ({
+      notes: state.notes.map(n => n.id === id ? { ...n, finger } : n),
+    }))
+  },
+
   clearFretboard: () => set({ notes: [], connections: [] }),
 
   setActiveInterval: (interval) => {
@@ -109,7 +131,11 @@ export const useFretboardStore = create<FretboardState>((set, get) => ({
 
   setActiveColor: (color) => set({ activeColor: color }),
 
+  setActiveFinger: (finger) => set({ activeFinger: finger }),
+
   setConnectionMode: (enabled) => set({ connectionMode: enabled }),
+
+  setLabelMode: (mode) => set({ labelMode: mode }),
 
   toggleConnection: (fromNoteId, toNoteId) => {
     if (fromNoteId === toNoteId) return
@@ -151,6 +177,18 @@ export const useFretboardStore = create<FretboardState>((set, get) => ({
       }
     }
 
+    set({ notes, connections: [] })
+  },
+
+  applyChordVoicing: (voicing) => {
+    const notes: Note[] = voicing.positions.map(pos => ({
+      id: `s${pos.stringIndex}-f${pos.fretIndex}`,
+      stringIndex: pos.stringIndex,
+      fretIndex: pos.fretIndex,
+      interval: pos.interval,
+      color: DEFAULT_INTERVAL_COLORS[pos.interval],
+      finger: pos.finger,
+    }))
     set({ notes, connections: [] })
   },
 
